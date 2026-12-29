@@ -414,26 +414,30 @@ def get_ensemble(smi: str, template_a2b: pd.DataFrame, template_b2a: pd.DataFram
     smis_0, smis_b1 = enumerate_template(smis_0, template_a2b, template_b2a, maxiter=maxiter, mode="a2b", skip_tautomers=skip_tautomers, max_tautomers=max_tautomers, truncations=report)
     if smis_b1:
         ensemble[q0 - 1] = smis_b1
+    # The loop condition is the membership test, NOT `True`: a molecule with no
+    # acidic proton never gets ensemble[q0 - 1], so with `while True` the body
+    # only decremented q, forever, doing no work and never reaching the break.
+    # Ethylamine hung on exactly this, for any template and with or without
+    # tautomers.
     q = q0 - 2
-    while True:
-        if q + 1 in ensemble:
-            _, smis_b = enumerate_template(ensemble[q + 1], template_a2b, template_b2a, maxiter=maxiter, mode="a2b", skip_tautomers=skip_tautomers, max_tautomers=max_tautomers, truncations=report)
-            if smis_b:
-                ensemble[q] = smis_b
-            else:
-                break
+    while q + 1 in ensemble:
+        _, smis_b = enumerate_template(ensemble[q + 1], template_a2b, template_b2a, maxiter=maxiter, mode="a2b", skip_tautomers=skip_tautomers, max_tautomers=max_tautomers, truncations=report)
+        if not smis_b:
+            break
+        ensemble[q] = smis_b
         q -= 1
     smis_a1, smis_0 = enumerate_template(smis_0, template_a2b, template_b2a, maxiter=maxiter, mode="b2a", skip_tautomers=skip_tautomers, max_tautomers=max_tautomers, truncations=report)
     if smis_a1:
         ensemble[q0 + 1] = smis_a1
+    # Same fix in mirror image, for a molecule with no basic site: acetic acid
+    # and phenol hung here under the `simple` template, which finds them no
+    # protonation site at all.
     q = q0 + 2
-    while True:
-        if q - 1 in ensemble:
-            smis_a, _ = enumerate_template(ensemble[q - 1], template_a2b, template_b2a, maxiter=maxiter, mode="b2a", skip_tautomers=skip_tautomers, max_tautomers=max_tautomers, truncations=report)
-            if smis_a:
-                ensemble[q] = smis_a
-            else:
-                break
+    while q - 1 in ensemble:
+        smis_a, _ = enumerate_template(ensemble[q - 1], template_a2b, template_b2a, maxiter=maxiter, mode="b2a", skip_tautomers=skip_tautomers, max_tautomers=max_tautomers, truncations=report)
+        if not smis_a:
+            break
+        ensemble[q] = smis_a
         q += 1
     ensemble[q0] = smis_0
     if truncations is None:
