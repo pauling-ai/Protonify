@@ -1,6 +1,0 @@
-[PAD]
-[CLS]
-[SEP]
-[UNK]
-H 3
-O 2
