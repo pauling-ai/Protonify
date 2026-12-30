@@ -6,22 +6,15 @@ such as +6, which do not exist in water and which the model never saw in
 training. Upstream's enumerator bounds the total charge (`ensemble -u 2 -l -2`)
 and so do we now, inclusive.
 
-These tests run the enumeration only: no checkpoint, no torch, no network.
-`pka_utils` imports `FreeEnergyPredictor` at module load, hence the stub.
+These tests run the enumeration only: no checkpoint and no network, so they
+need neither the 571 MB download nor a GPU.
 """
 
-import sys
-import types
 from importlib.resources import files
 
 import pytest
 
-if "protonify.FreeEnergyPredictor" not in sys.modules:
-    stub = types.ModuleType("protonify.FreeEnergyPredictor")
-    stub.FreeEnergyPredictor = object
-    sys.modules["protonify.FreeEnergyPredictor"] = stub
-
-from protonify.pka_utils import (  # noqa: E402 - must follow the stub
+from protonify.pka_utils import (
     DEFAULT_LOWER_CHARGE,
     DEFAULT_UPPER_CHARGE,
     get_ensemble,
