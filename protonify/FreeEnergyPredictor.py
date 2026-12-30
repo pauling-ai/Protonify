@@ -42,13 +42,27 @@ class FreeEnergyPredictor(object):
                                 collate_fn=self.model.batch_collate_fn,
                                 )
 
+        # Each batch carries the predictions for ITS OWN slice of smiles_list.
+        # Zipping the whole list against one batch assigned the second batch's
+        # energies to the first molecules and left everything past the first
+        # batch missing from the dict, which surfaced as a KeyError on the 33rd
+        # microstate (batch_size defaults to 32). Macrostates get that large
+        # with tautomers enabled.
         results = {}
+        predicted = 0
         for batch in dataloader:
             net_input, _ = self.decorate_torch_batch(batch)
             with torch.no_grad():
                 predictions = self.model(**net_input)
-                for smiles, energy in zip(smiles_list, predictions):
-                    results[smiles] = energy.item()
+            batch_smiles = smiles_list[predicted:predicted + len(predictions)]
+            for smiles, energy in zip(batch_smiles, predictions):
+                results[smiles] = energy.item()
+            predicted += len(predictions)
+        if predicted != len(smiles_list):
+            raise RuntimeError(
+                f"predicted {predicted} free energies for {len(smiles_list)} "
+                "microstates"
+            )
         return results
 
     def predict_single(self, smiles):
