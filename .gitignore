@@ -41,3 +41,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local pytest --basetemp directory
+.pytest_tmp/

@@ -180,7 +180,7 @@ class UniMolModel(nn.Module):
         filtered_tensors = []
         filtered_coords = []
         for tokens, coord in zip(src_tokens, src_coord):
-            filtered_tensor = tokens[(tokens != 0) & (tokens != 1) & (tokens != 2)] # filter out BOS(0), EOS(1), PAD(2)
+            filtered_tensor = tokens[(tokens != 0) & (tokens != 1) & (tokens != 2)] # filter out PAD(0), CLS(1), SEP(2)
             filtered_coord = coord[(tokens != 0) & (tokens != 1) & (tokens != 2)]
             filtered_tensors.append(filtered_tensor)
             filtered_coords.append(filtered_coord)
