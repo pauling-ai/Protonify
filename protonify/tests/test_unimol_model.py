@@ -61,22 +61,23 @@ def test_unimol_model_forward(sample_smiles, predictor):
 
 def test_unimol_model_batch_collate(sample_smiles, predictor):
     """Test UniMolModel batch collate function using FreeEnergyPredictor"""
-    # Test that we can predict with different batch sizes
-    # For batch_size=1, we expect only the first molecule to be processed
+    # Every molecule gets an energy whatever the batch size, and the SAME
+    # energy: the batch boundary must not move a value onto another molecule.
+    # This used to assert that batch_size=1 returned only the first molecule,
+    # which was the bug (each batch was zipped against the whole input list).
     predictor.batch_size = 1
     results_single = predictor.predict(sample_smiles)
-    assert len(results_single) == 1  # Only first molecule
-    assert sample_smiles[0] in results_single
-    assert isinstance(results_single[sample_smiles[0]], float)
-    assert not np.isnan(results_single[sample_smiles[0]]) and not np.isinf(results_single[sample_smiles[0]])
-    
-    # For batch_size=2, we expect both molecules to be processed
+    assert len(results_single) == len(sample_smiles)
+    assert all(smiles in results_single for smiles in sample_smiles)
+
     predictor.batch_size = 2
     results_batch = predictor.predict(sample_smiles)
-    assert len(results_batch) == 2  # Both molecules
+    assert len(results_batch) == len(sample_smiles)
     assert all(smiles in results_batch for smiles in sample_smiles)
     assert all(isinstance(energy, float) for energy in results_batch.values())
     assert all(not np.isnan(energy) and not np.isinf(energy) for energy in results_batch.values())
+    for smiles in sample_smiles:
+        assert results_single[smiles] == pytest.approx(results_batch[smiles], abs=1e-4)
 
 @pytest.fixture
 def model_args():
