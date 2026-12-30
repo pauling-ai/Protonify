@@ -20,10 +20,17 @@ class Dictionary:
         self.symbols = []
         self.count = []
         self.indices = {}
-        self.specials = set()
-        # Add special symbols as valid symbols with is_special=True
-        for special in [bos, unk, pad, eos]:
-            self.add_symbol(special, is_special=True)
+        # The special symbols are NOT added as entries here: the dictionary file
+        # lists them itself, in the order the model was trained with
+        # ([PAD], [CLS], [SEP], [UNK], then the elements), and that order is what
+        # the checkpoint's embedding rows mean. Adding them up front in a
+        # different order ([CLS], [UNK], [PAD], [SEP]) made the file's own four
+        # lines duplicates, so they were skipped, and every special token then
+        # read the wrong embedding row - the CLS token, which the classification
+        # head reads, got the row trained as padding. The predictions came out
+        # nearly constant (R2 0.02 on SAMPL6) with no error anywhere else.
+        # Matches dptech-corp/Uni-Core, unicore/data/dictionary.py.
+        self.specials = {bos, unk, pad, eos}
 
     def __eq__(self, other):
         return self.indices == other.indices
